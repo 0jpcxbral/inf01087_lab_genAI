@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>O Voo do Quero-Quero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #1b1320;
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --cream: #fff7ed;
+      --wood: #5c3a21;
+      --wood-dark: #3b2313;
+      --accent: #ea580c;
+      --accent-hover: #f97316;
+      --text-main: #2d1b10;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: 'Nunito', sans-serif;
+      touch-action: manipulation;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* HUD Superior */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-spacer {
+      width: 96px;
+    }
+
+    .score-display {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2.6rem, 6vw, 4rem);
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow:
+        0 4px 0 rgba(59, 35, 19, 0.85),
+        0 8px 18px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+      transition: transform 0.12s ease-out, opacity 0.2s ease;
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    .score-display.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .score-display.pop {
+      transform: scale(1.22);
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 247, 237, 0.7);
+      background: rgba(45, 27, 16, 0.55);
+      backdrop-filter: blur(6px);
+      color: #fff7ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(45, 27, 16, 0.78);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Overlays (Menu, Pausa, Fim de Jogo) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .overlay.active {
+      pointer-events: auto;
+    }
+
+    /* Tela Inicial */
+    .menu-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 460px;
+      width: 100%;
+      margin-top: -20px;
+      animation: fadeSlideIn 0.4s ease-out;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: rgba(45, 27, 16, 0.65);
+      color: #fde68a;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(253, 230, 138, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    .game-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2.4rem, 7vw, 3.8rem);
+      font-weight: 700;
+      color: #fff7ed;
+      line-height: 1.05;
+      text-shadow:
+        0 5px 0 #7c2d12,
+        0 10px 24px rgba(0, 0, 0, 0.4);
+      margin-bottom: 120px; /* Espaço para o quero-quero planando */
+    }
+
+    .instructions-pill {
+      background: rgba(45, 27, 16, 0.72);
+      color: #fff7ed;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 247, 237, 0.25);
+      backdrop-filter: blur(6px);
+      margin-bottom: 18px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .best-mini {
+      color: #fef3c7;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      margin-top: 12px;
+    }
+
+    /* Botão Principal Estilizado */
+    .btn-primary {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      border: 3px solid #fff7ed;
+      border-radius: 18px;
+      padding: 14px 40px;
+      cursor: pointer;
+      box-shadow:
+        0 6px 0 #9a3412,
+        0 12px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 0 #9a3412,
+        0 16px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #9a3412,
+        0 6px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Painel de Fim de Jogo e Pausa */
+    .modal-card {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border: 4px solid #78350f;
+      border-radius: 26px;
+      padding: 26px 28px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      color: var(--text-main);
+      box-shadow:
+        0 10px 0 #451a03,
+        0 22px 45px rgba(0, 0, 0, 0.5);
+      animation: popIn 0.32s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+
+    .modal-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #7c2d12;
+      margin-bottom: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      padding: 12px 10px;
+      position: relative;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #92400e;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #451a03;
+      line-height: 1.1;
+    }
+
+    .new-record-tag {
+      position: absolute;
+      top: -10px;
+      right: -6px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.45);
+      animation: pulseTag 1.2s infinite ease-in-out;
+    }
+
+    /* Medalha */
+    .medal-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(120, 53, 15, 0.08);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+    }
+
+    .medal-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      flex-shrink: 0;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .medal-none {
+      background: linear-gradient(135deg, #d6d3d1, #a8a29e);
+    }
+    .medal-bronze {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+    }
+    .medal-silver {
+      background: linear-gradient(135deg, #f8fafc, #94a3b8);
+    }
+    .medal-gold {
+      background: linear-gradient(135deg, #fde047, #eab308);
+    }
+    .medal-platinum {
+      background: linear-gradient(135deg, #e0f2fe, #38bdf8, #818cf8);
+    }
+
+    .medal-info {
+      text-align: left;
+    }
+
+    .medal-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #451a03;
+    }
+
+    .medal-desc {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #78350f;
+    }
+
+    .restart-hint {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #92400e;
+      opacity: 0.85;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.86); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pulseTag {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @media (max-width: 480px) {
+      .hud-spacer { width: 52px; }
+      .game-title { margin-bottom: 95px; }
+      .modal-card { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" aria-label="Jogo O Voo do Quero-Quero"></canvas>
+
+    <!-- HUD Superior -->
+    <div class="hud-top">
+      <div class="hud-spacer"></div>
+      <div id="scoreDisplay" class="score-display">0</div>
+      <div class="hud-controls">
+        <button id="pauseBtn" class="icon-btn hidden" title="Pausar (P)" aria-label="Pausar jogo">
+          <svg id="pauseIcon" viewBox="0 0 24 24">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" title="Ativar ou desativar som (M)" aria-label="Alternar som">
+          <svg id="soundOnIcon" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tela Inicial -->
+    <div id="menuOverlay" class="overlay active">
+      <div class="menu-box">
+        <span class="title-badge">Pampa Arcade</span>
+        <h1 class="game-title">O Voo do<br />Quero-Quero</h1>
+        <div class="instructions-pill">Pressione ESPAÇO, ↑ ou clique para voar</div>
+        <button id="playBtn" class="btn-primary">
+          <span>Jogar</span>
+        </button>
+        <div id="menuBestScore" class="best-mini hidden">Melhor recorde: 0</div>
+      </div>
+    </div>
+
+    <!-- Tela de Pausa -->
+    <div id="pauseOverlay" class="overlay hidden" style="background: rgba(27, 19, 32, 0.45); backdrop-filter: blur(4px);">
+      <div class="modal-card">
+        <h2 class="modal-title">Jogo Pausado</h2>
+        <p style="margin-bottom: 20px; font-weight: 700; color: #78350f;">
+          O quero-quero está descansando nas nuvens.
+        </p>
+        <button id="resumeBtn" class="btn-primary">Continuar</button>
+      </div>
+    </div>
+
+    <!-- Tela de Fim de Jogo -->
+    <div id="gameOverOverlay" class="overlay hidden" style="background: rgba(27, 19, 32, 0.5); backdrop-filter: blur(3px);">
+      <div class="modal-card">
+        <h2 class="modal-title">Fim de Jogo!</h2>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Pontuação</div>
+            <div id="finalScore" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <span id="newRecordTag" class="new-record-tag hidden">Novo!</span>
+            <div class="stat-label">Recorde</div>
+            <div id="finalBest" class="stat-value">0</div>
+          </div>
+        </div>
+
+        <div class="medal-row">
+          <div id="medalCircle" class="medal-circle medal-none">🪶</div>
+          <div class="medal-info">
+            <div id="medalName" class="medal-name">Filhote do Campo</div>
+            <div id="medalDesc" class="medal-desc">Faça 5 pontos para ganhar Bronze!</div>
+          </div>
+        </div>
+
+        <button id="restartBtn" class="btn-primary">Jogar Novamente</button>
+        <div class="restart-hint">Ou pressione ESPAÇO / ENTER</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURAÇÕES E CONSTANTES DO MUNDO LÓGICO
+      // =========================================================================
+      const LOGICAL_HEIGHT = 640;
+      const GROUND_HEIGHT = 96;
+      const PLAYABLE_HEIGHT = LOGICAL_HEIGHT - GROUND_HEIGHT;
+
+      const PHYSICS = {
+        gravity: 1460,          // Gravidade equilibrada (px/s²)
+        flapImpulse: -435,      // Impulso suave ao bater as asas (px/s)
+        maxFallSpeed: 620,      // Velocidade máxima de queda
+        baseSpeed: 205,         // Velocidade inicial dos muros (px/s)
+        maxSpeed: 315,          // Velocidade máxima com dificuldade progressiva
+        speedPerPoint: 2.6,     // Aumento sutil de velocidade por ponto
+        wallWidth: 74,          // Largura do muro
+        baseGap: 162,           // Vão inicial generoso e justo
+        minGap: 132,            // Vão mínimo em pontuações altas
+        gapShrinkPerPoint: 0.65,// Redução muito sutil do vão
+        spawnDistance: 275      // Distância horizontal entre muros
+      };
+
+      const STORAGE_KEY_BEST = 'voo_quero_quero_best_v1';
+      const STORAGE_KEY_MUTE = 'voo_quero_quero_mute_v1';
+
+      // =========================================================================
+      // 2. SISTEMA DE ÁUDIO PROCEDURAL (WEB AUDIO API)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          try {
+            this.muted = localStorage.getItem(STORAGE_KEY_MUTE) === '1';
+          } catch (_) {
+            this.muted = false;
+          }
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            localStorage.setItem(STORAGE_KEY_MUTE, this.muted ? '1' : '0');
+          } catch (_) {}
+          return this.muted;
+        }
+
+        // Som suave de batida de asa (sopro + leve pulso grave)
+        playFlap() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Ruído filtrado simulando ar nas penas
+          const bufferSize = Math.floor(ctx.sampleRate * 0.085);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(520, now);
+          filter.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+          filter.Q.value = 1.4;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+
+          // Pulso tonal bem suave
+          const osc = ctx.createOscillator();
+          const oscGain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(390, now + 0.07);
+          oscGain.gain.setValueAtTime(0.07, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(oscGain);
+          oscGain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+
+        // Som alegre de pontuação
+        playScore() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [659.25, 987.77]; // Mi5 -> Si5
+
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + idx * 0.065;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.14, t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.17);
+          });
+        }
+
+        // Som de impacto/colisão
+        playHit() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Baque grave
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+
+          // Ruído seco
+          const bufferSize = Math.floor(ctx.sampleRate * 0.14);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const nFilter = ctx.createBiquadFilter();
+          nFilter.type = 'lowpass';
+          nFilter.frequency.value = 900;
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.22, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          noise.connect(nFilter);
+          nFilter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now);
+        }
+
+        // Pequeno canto característico sintetizado ("qué-ro, qué-ro!")
+        playQueroQuero() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const chirps = [
+            { start: 0.0, f1: 1650, f2: 2250, dur: 0.07 },
+            { start: 0.085, f1: 1900, f2: 1450, dur: 0.08 },
+            { start: 0.22, f1: 1700, f2: 2350, dur: 0.07 },
+            { start: 0.305, f1: 1950, f2: 1500, dur: 0.09 }
+          ];
+
+          chirps.forEach(c => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + c.start;
+            osc.frequency.setValueAtTime(c.f1, t);
+            osc.frequency.exponentialRampToValueAtTime(c.f2, t + c.dur);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.09, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + c.dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + c.dur + 0.01);
+          });
+        }
+      }
+
+      // =========================================================================
+      // 3. REFERÊNCIAS DE DOM E CANVAS
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const menuOverlay = document.getElementById('menuOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const menuBestScore = document.getElementById('menuBestScore');
+
+      const playBtn = document.getElementById('playBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalBestEl = document.getElementById('finalBest');
+      const newRecordTag = document.getElementById('newRecordTag');
+      const medalCircle = document.getElementById('medalCircle');
+      const medalName = document.getElementById('medalName');
+      const medalDesc = document.getElementById('medalDesc');
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 4. ESTADO DO JOGO
+      // =========================================================================
+      let logicalWidth = 480;
+      let scaleFactor = 1;
+
+      const state = {
+        mode: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER'
+        score: 0,
+        bestScore: 0,
+        isNewRecord: false,
+        gameOverTime: 0,
+        time: 0,
+        shakeTime: 0,
+        shakeMagnitude: 0,
+        flashAlpha: 0,
+        groundOffset: 0,
+        hillOffset: 0,
+        treeOffset: 0
+      };
+
+      try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY_BEST), 10);
+        if (!isNaN(saved) && saved > 0) state.bestScore = saved;
+      } catch (_) {}
+
+      const bird = {
+        x: 130,
+        y: 290,
+        vy: 0,
+        radius: 15.5,       // Hitbox justa e levemente perdoadora
+        rotation: 0,
+        wingPhase: 0,
+        flapAnim: 0
+      };
+
+      let walls = [];
+      let particles = [];
+      let floatingTexts = [];
+      let clouds = [];
+      let araucarias = [];
+
+      // =========================================================================
+      // 5. REDIMENSIONAMENTO RESPONSIVO (COM SUPORTE A RETINA / DPR)
+      // =========================================================================
+      function resizeCanvas() {
+        const wrapper = document.getElementById('game-wrapper');
+        const cssW = (wrapper && wrapper.clientWidth) || window.innerWidth;
+        const cssH = (wrapper && wrapper.clientHeight) || window.innerHeight;
+
+        // Evita divisão por zero (NaN/Infinity) caso o contêiner inicie com 0px
+        if (!Number.isFinite(cssW) || !Number.isFinite(cssH) || cssW <= 0 || cssH <= 0) {
+          return;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.floor(cssW * dpr));
+        canvas.height = Math.max(1, Math.floor(cssH * dpr));
+
+        scaleFactor = cssH / LOGICAL_HEIGHT;
+        logicalWidth = cssW / scaleFactor;
+
+        // Posiciona o pássaro proporcionalmente à largura (mais à esquerda em telas largas)
+        bird.x = Math.max(95, Math.min(logicalWidth * 0.28, 220));
+
+        if (clouds.length === 0) initScenery();
+      }
+
+      function initScenery() {
+        clouds = [];
+        const cloudCount = Math.max(5, Math.ceil(logicalWidth / 190));
+        for (let i = 0; i < cloudCount; i++) {
+          clouds.push({
+            x: (i / cloudCount) * (logicalWidth + 240) - 80,
+            y: 55 + Math.random() * 165,
+            scale: 0.65 + Math.random() * 0.75,
+            speed: 10 + Math.random() * 14
+          });
+        }
+
+        araucarias = [];
+        const treeCount = Math.max(8, Math.ceil((logicalWidth + 400) / 135));
+        for (let i = 0; i < treeCount; i++) {
+          araucarias.push({
+            x: i * 135 + Math.random() * 60,
+            height: 58 + Math.random() * 48,
+            type: Math.random() > 0.3 ? 'araucaria' : 'bush'
+          });
+        }
+      }
+
+      // =========================================================================
+      // 6. GERENCIAMENTO DE UI E ESTADOS
+      // =========================================================================
+      function updateSoundUI() {
+        soundOnIcon.classList.toggle('hidden', sound.muted);
+        soundOffIcon.classList.toggle('hidden', !sound.muted);
+      }
+
+      function updateMenuBest() {
+        if (state.bestScore > 0) {
+          menuBestScore.textContent = `Melhor recorde: ${state.bestScore}`;
+          menuBestScore.classList.remove('hidden');
+        } else {
+          menuBestScore.classList.add('hidden');
+        }
+      }
+
+      function getMedalInfo(score) {
+        if (score >= 50) {
+          return { cls: 'medal-platinum', icon: '💎', name: 'Medalha de Platina', desc: 'Lenda dos Pampas!' };
+        }
+        if (score >= 30) {
+          return { cls: 'medal-gold', icon: '🥇', name: 'Medalha de Ouro', desc: 'Guardião supremo dos céus!' };
+        }
+        if (score >= 15) {
+          return { cls: 'medal-silver', icon: '🥈', name: 'Medalha de Prata', desc: 'Voo ágil e preciso!' };
+        }
+        if (score >= 5) {
+          return { cls: 'medal-bronze', icon: '🥉', name: 'Medalha de Bronze', desc: 'Bom começo nas coxilhas!' };
+        }
+        return { cls: 'medal-none', icon: '🪶', name: 'Filhote do Campo', desc: 'Faça 5 pontos para ganhar Bronze!' };
+      }
+
+      function startGame() {
+        state.mode = 'PLAYING';
+        state.score = 0;
+        state.isNewRecord = false;
+        state.shakeTime = 0;
+        state.flashAlpha = 0;
+
+        bird.y = PLAYABLE_HEIGHT * 0.46;
+        bird.vy = 0;
+        bird.rotation = 0;
+        bird.flapAnim = 0;
+
+        walls = [];
+        particles = [];
+        floatingTexts = [];
+
+        scoreDisplay.textContent = '0';
+        scoreDisplay.classList.add('visible');
+
+        menuOverlay.classList.add('hidden');
+        menuOverlay.classList.remove('active');
+        pauseOverlay.classList.add('hidden');
+        pauseOverlay.classList.remove('active');
+        gameOverOverlay.classList.add('hidden');
+        gameOverOverlay.classList.remove('active');
+        pauseBtn.classList.remove('hidden');
+
+        // Primeiro impulso imediato para sensação responsiva
+        flap();
+        sound.playQueroQuero();
+      }
+
+      function togglePause() {
+        if (state.mode === 'PLAYING') {
+          state.mode = 'PAUSED';
+          pauseOverlay.classList.remove('hidden');
+          pauseOverlay.classList.add('active');
+        } else if (state.mode === 'PAUSED') {
+          state.mode = 'PLAYING';
+          pauseOverlay.classList.add('hidden');
+          pauseOverlay.classList.remove('active');
+          lastTimestamp = performance.now();
+        }
+      }
+
+      function triggerGameOver() {
+        if (state.mode === 'GAME_OVER') return;
+        state.mode = 'GAME_OVER';
+        state.gameOverTime = performance.now();
+        state.shakeTime = 0.28;
+        state.shakeMagnitude = 9;
+        state.flashAlpha = 0.55;
+
+        sound.playHit();
+        spawnFeatherBurst(bird.x, bird.y, 16);
+
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          state.isNewRecord = true;
+          try {
+            localStorage.setItem(STORAGE_KEY_BEST, String(state.bestScore));
+          } catch (_) {}
+        }
+
+        // Atualiza UI de Fim de Jogo
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        newRecordTag.classList.toggle('hidden', !state.isNewRecord);
+
+        const medal = getMedalInfo(state.score);
+        medalCircle.className = `medal-circle ${medal.cls}`;
+        medalCircle.textContent = medal.icon;
+        medalName.textContent = medal.name;
+        medalDesc.textContent = medal.desc;
+
+        pauseBtn.classList.add('hidden');
+        scoreDisplay.classList.remove('visible');
+        gameOverOverlay.classList.remove('hidden');
+        gameOverOverlay.classList.add('active');
+        updateMenuBest();
+      }
+
+      // =========================================================================
+      // 7. AÇÕES DO PÁSSARO, OBSTÁCULOS E PARTÍCULAS
+      // =========================================================================
+      function flap() {
+        if (state.mode !== 'PLAYING') return;
+        bird.vy = PHYSICS.flapImpulse;
+        bird.flapAnim = 1.0;
+        sound.playFlap();
+        spawnFeatherBurst(bird.x - 10, bird.y + 4, 4);
+      }
+
+      function currentSpeed() {
+        return Math.min(PHYSICS.maxSpeed, PHYSICS.baseSpeed + state.score * PHYSICS.speedPerPoint);
+      }
+
+      function currentGap() {
+        return Math.max(PHYSICS.minGap, PHYSICS.baseGap - state.score * PHYSICS.gapShrinkPerPoint);
+      }
+
+      function spawnWall(startX) {
+        const gap = currentGap();
+        const marginTop = 64;
+        const marginBottom = 72;
+        const minCenter = marginTop + gap / 2;
+        const maxCenter = PLAYABLE_HEIGHT - marginBottom - gap / 2;
+
+        // Evita saltos impossíveis em relação ao muro anterior
+        let gapY;
+        if (walls.length > 0) {
+          const prevY = walls[walls.length - 1].gapY;
+          const maxDelta = 175;
+          const low = Math.max(minCenter, prevY - maxDelta);
+          const high = Math.min(maxCenter, prevY + maxDelta);
+          gapY = low + Math.random() * (high - low);
+        } else {
+          gapY = minCenter + Math.random() * (maxCenter - minCenter);
+        }
+
+        walls.push({
+          x: startX,
+          width: PHYSICS.wallWidth,
+          gapY: gapY,
+          gapHeight: gap,
+          passed: false
+        });
+      }
+
+      function spawnFeatherBurst(x, y, count) {
+        const colors = ['#f8fafc', '#94a3b8', '#64748b', '#1e293b'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 45 + Math.random() * 145;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed - 40,
+            vy: Math.sin(angle) * speed - 35,
+            size: 3 + Math.random() * 4.5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 10,
+            life: 0.45 + Math.random() * 0.4,
+            maxLife: 0.85,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function spawnScorePopup(x, y) {
+        floatingTexts.push({
+          x,
+          y,
+          vy: -55,
+          text: '+1',
+          life: 0.7,
+          maxLife: 0.7
+        });
+      }
+
+      // Colisão círculo (pássaro) x retângulo (muro)
+      function circleRectCollide(cx, cy, r, rx, ry, rw, rh) {
+        const closestX = Math.max(rx, Math.min(cx, rx + rw));
+        const closestY = Math.max(ry, Math.min(cy, ry + rh));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return dx * dx + dy * dy < r * r;
+      }
+
+      // =========================================================================
+      // 8. ATUALIZAÇÃO DA LÓGICA (DELTA-TIME)
+      // =========================================================================
+      function update(dt) {
+        state.time += dt;
+
+        // Atualiza efeitos de câmera
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+        }
+        if (state.flashAlpha > 0) {
+          state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
+        }
+
+        // Atualiza partículas mesmo no Game Over
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.rot += p.vRot * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Textos flutuantes (+1)
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        // Nuvens se movem sempre (exceto pausa)
+        const cloudFactor = state.mode === 'GAME_OVER' ? 0.25 : 1;
+        for (const c of clouds) {
+          c.x -= c.speed * cloudFactor * dt;
+          if (c.x < -160) {
+            c.x = logicalWidth + 120;
+            c.y = 50 + Math.random() * 170;
+          }
+        }
+
+        if (state.mode === 'MENU') {
+          // Cenário desliza suavemente e o quero-quero plana no centro
+          const idleSpeed = 85;
+          state.groundOffset = (state.groundOffset + idleSpeed * dt) % 48;
+          state.hillOffset = (state.hillOffset + idleSpeed * 0.16 * dt) % 420;
+          state.treeOffset = (state.treeOffset + idleSpeed * 0.42 * dt);
+          bird.y = PLAYABLE_HEIGHT * 0.44 + Math.sin(state.time * 3.4) * 11;
+          bird.rotation = Math.cos(state.time * 3.4) * 0.06;
+          bird.wingPhase += dt * 7.5;
+          return;
+        }
+
+        if (state.mode !== 'PLAYING') return;
+
+        const speed = currentSpeed();
+
+        // Paralaxe do cenário
+        state.groundOffset = (state.groundOffset + speed * dt) % 48;
+        state.hillOffset = (state.hillOffset + speed * 0.16 * dt) % 420;
+        state.treeOffset = (state.treeOffset + speed * 0.42 * dt);
+
+        // Física do pássaro
+        bird.vy = Math.min(PHYSICS.maxFallSpeed, bird.vy + PHYSICS.gravity * dt);
+        bird.y += bird.vy * dt;
+
+        // Teto suave: impede de subir além do topo sem matar instantaneamente
+        if (bird.y < bird.radius + 4) {
+          bird.y = bird.radius + 4;
+          if (bird.vy < 0) bird.vy = 0;
+        }
+
+        // Rotação dinâmica conforme velocidade vertical
+        const targetRot = bird.vy < 0
+          ? -0.36
+          : Math.min(1.18, (bird.vy / PHYSICS.maxFallSpeed) * 1.25);
+        bird.rotation += (targetRot - bird.rotation) * Math.min(1, dt * 10);
+
+        // Animação de asa
+        if (bird.flapAnim > 0) {
+          bird.flapAnim = Math.max(0, bird.flapAnim - dt * 4.5);
+          bird.wingPhase += dt * 22;
+        } else {
+          bird.wingPhase += dt * 7;
+        }
+
+        // Geração de muros
+        const spawnX = Math.max(logicalWidth + 40, bird.x + 360);
+        if (walls.length === 0) {
+          spawnWall(spawnX);
+        } else {
+          const lastWall = walls[walls.length - 1];
+          if (lastWall.x <= spawnX - PHYSICS.spawnDistance) {
+            spawnWall(spawnX);
+          }
+        }
+
+        // Movimento, pontuação e colisão dos muros
+        for (let i = walls.length - 1; i >= 0; i--) {
+          const w = walls[i];
+          w.x -= speed * dt;
+
+          // Pontuação ao cruzar o centro do muro
+          if (!w.passed && w.x + w.width * 0.5 < bird.x) {
+            w.passed = true;
+            state.score += 1;
+            scoreDisplay.textContent = String(state.score);
+            scoreDisplay.classList.add('pop');
+            setTimeout(() => scoreDisplay.classList.remove('pop'), 120);
+            sound.playScore();
+            spawnScorePopup(bird.x + 12, bird.y - 26);
+          }
+
+          // Verifica colisão com muro superior e inferior
+          const topHeight = w.gapY - w.gapHeight / 2;
+          const bottomY = w.gapY + w.gapHeight / 2;
+          const bottomHeight = PLAYABLE_HEIGHT - bottomY;
+
+          if (
+            circleRectCollide(bird.x, bird.y, bird.radius, w.x, 0, w.width, topHeight) ||
+            circleRectCollide(bird.x, bird.y, bird.radius, w.x, bottomY, w.width, bottomHeight)
+          ) {
+            triggerGameOver();
+            return;
+          }
+
+          // Remove muros fora da tela
+          if (w.x + w.width < -40) {
+            walls.splice(i, 1);
+          }
+        }
+
+        // Colisão com o chão
+        if (bird.y + bird.radius >= PLAYABLE_HEIGHT) {
+          bird.y = PLAYABLE_HEIGHT - bird.radius;
+          triggerGameOver();
+        }
+      }
+
+      // =========================================================================
+      // 9. RENDERIZAÇÃO EM CANVAS 2D (ARTE DOS PAMPAS E QUERO-QUERO)
+      // =========================================================================
+      function drawSky() {
+        // Gradiente de pôr do sol sul-brasileiro
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, PLAYABLE_HEIGHT);
+        skyGrad.addColorStop(0, '#3b2d5e');
+        skyGrad.addColorStop(0.28, '#934b6d');
+        skyGrad.addColorStop(0.6, '#e57a54');
+        skyGrad.addColorStop(0.86, '#f6b352');
+        skyGrad.addColorStop(1, '#fde08d');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, logicalWidth, PLAYABLE_HEIGHT);
+
+        // Sol poente suave
+        const sunX = logicalWidth * 0.72;
+        const sunY = PLAYABLE_HEIGHT * 0.56;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 150);
+        sunGlow.addColorStop(0, 'rgba(255, 250, 215, 0.95)');
+        sunGlow.addColorStop(0.32, 'rgba(255, 224, 130, 0.55)');
+        sunGlow.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 150, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 40, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawClouds() {
+        for (const c of clouds) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.scale, c.scale);
+          ctx.fillStyle = 'rgba(255, 238, 215, 0.42)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.arc(24, -8, 28, 0, Math.PI * 2);
+          ctx.arc(52, 0, 22, 0, Math.PI * 2);
+          ctx.arc(26, 8, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawCoxilhas() {
+        // Camada distante de colinas (coxilhas)
+        ctx.fillStyle = '#7e3f5b';
+        ctx.beginPath();
+        ctx.moveTo(0, PLAYABLE_HEIGHT);
+        for (let x = 0; x <= logicalWidth + 40; x += 24) {
+          const h = Math.sin((x + state.hillOffset) * 0.0085) * 28
+                  + Math.cos((x + state.hillOffset) * 0.004) * 18;
+          ctx.lineTo(x, PLAYABLE_HEIGHT - 86 + h);
+        }
+        ctx.lineTo(logicalWidth, PLAYABLE_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+
+        // Camada intermediária de coxilhas
+        ctx.fillStyle = '#5c334a';
+        ctx.beginPath();
+        ctx.moveTo(0, PLAYABLE_HEIGHT);
+        for (let x = 0; x <= logicalWidth + 40; x += 24) {
+          const h = Math.sin((x + state.hillOffset * 1.65) * 0.011 + 1.4) * 20;
+          ctx.lineTo(x, PLAYABLE_HEIGHT - 46 + h);
+        }
+        ctx.lineTo(logicalWidth, PLAYABLE_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawAraucarias() {
+        const span = Math.max(logicalWidth + 260, araucarias.length * 135);
+        ctx.fillStyle = '#3c2633';
+
+        for (const t of araucarias) {
+          let x = ((t.x - state.treeOffset) % span + span) % span - 100;
+          const baseY = PLAYABLE_HEIGHT - 6;
+
+          if (t.type === 'araucaria') {
+            // Tronco alto e reto característico da araucária
+            ctx.fillRect(x - 3, baseY - t.height, 6, t.height);
+
+            // Copa em formato de taça / candelabro
+            ctx.beginPath();
+            ctx.ellipse(x, baseY - t.height, 26, 9, 0, 0, Math.PI * 2);
+            ctx.ellipse(x - 16, baseY - t.height + 10, 14, 5, -0.2, 0, Math.PI * 2);
+            ctx.ellipse(x + 16, baseY - t.height + 10, 14, 5, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Arbusto / árvore campestre
+            ctx.beginPath();
+            ctx.arc(x, baseY - 12, 18, 0, Math.PI * 2);
+            ctx.arc(x + 14, baseY - 8, 13, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawBrickWallSegment(x, y, w, h, isTop) {
+        if (h <= 0) return;
+
+        // Corpo base do muro (gradiente lateral para volume)
+        const wallGrad = ctx.createLinearGradient(x, 0, x + w, 0);
+        wallGrad.addColorStop(0, '#9a4a2e');
+        wallGrad.addColorStop(0.28, '#c2643d');
+        wallGrad.addColorStop(0.75, '#a85032');
+        wallGrad.addColorStop(1, '#6e311d');
+
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(x, y, w, h);
+
+        // Textura de tijolos rústicos
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        const brickH = 18;
+        ctx.strokeStyle = 'rgba(58, 24, 14, 0.48)';
+        ctx.lineWidth = 1.6;
+
+        let row = 0;
+        for (let by = y; by < y + h; by += brickH) {
+          // Linha horizontal de argamassa
+          ctx.beginPath();
+          ctx.moveTo(x, by);
+          ctx.lineTo(x + w, by);
+          ctx.stroke();
+
+          // Divisões verticais alternadas
+          const offset = (row % 2) * (w * 0.5);
+          const bx = x + (offset === 0 ? w * 0.5 : w * 0.25);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx, by + brickH);
+          if (offset !== 0) {
+            ctx.moveTo(x + w * 0.75, by);
+            ctx.lineTo(x + w * 0.75, by + brickH);
+          }
+          ctx.stroke();
+          row++;
+        }
+        ctx.restore();
+
+        // Contorno do corpo do muro
+        ctx.strokeStyle = '#4a1f12';
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(x, y, w, h);
+
+        // Acabamento de pedra (capitel) na borda do vão
+        const capH = 22;
+        const capOverhang = 5;
+        const capY = isTop ? y + h - capH : y;
+
+        const capGrad = ctx.createLinearGradient(x - capOverhang, 0, x + w + capOverhang, 0);
+        capGrad.addColorStop(0, '#b8a898');
+        capGrad.addColorStop(0.3, '#e7ded3');
+        capGrad.addColorStop(0.75, '#c7b8a8');
+        capGrad.addColorStop(1, '#857566');
+
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.roundRect(x - capOverhang, capY, w + capOverhang * 2, capH, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#4a1f12';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Brilho sutil na pedra
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(x - capOverhang + 4, capY + 3, w + capOverhang * 2 - 8, 4);
+      }
+
+      function drawWalls() {
+        for (const w of walls) {
+          const topH = w.gapY - w.gapHeight / 2;
+          const bottomY = w.gapY + w.gapHeight / 2;
+          const bottomH = PLAYABLE_HEIGHT - bottomY;
+
+          drawBrickWallSegment(w.x, 0, w.width, topH, true);
+          drawBrickWallSegment(w.x, bottomY, w.width, bottomH, false);
+        }
+      }
+
+      function drawGround() {
+        const y = PLAYABLE_HEIGHT;
+
+        // Terra do campo
+        const dirtGrad = ctx.createLinearGradient(0, y, 0, LOGICAL_HEIGHT);
+        dirtGrad.addColorStop(0, '#5a3825');
+        dirtGrad.addColorStop(1, '#362014');
+        ctx.fillStyle = dirtGrad;
+        ctx.fillRect(0, y, logicalWidth, GROUND_HEIGHT);
+
+        // Faixa de grama verde-oliva/dourada
+        ctx.fillStyle = '#4d7c2b';
+        ctx.fillRect(0, y, logicalWidth, 20);
+        ctx.fillStyle = '#65a336';
+        ctx.fillRect(0, y, logicalWidth, 8);
+
+        // Tufos de capim em movimento contínuo
+        ctx.fillStyle = '#3f6212';
+        for (let gx = -state.groundOffset; gx < logicalWidth + 48; gx += 48) {
+          ctx.beginPath();
+          ctx.moveTo(gx, y + 20);
+          ctx.lineTo(gx + 10, y + 7);
+          ctx.lineTo(gx + 20, y + 20);
+          ctx.fill();
+
+          // Pedrinhas sutis na terra
+          ctx.fillStyle = 'rgba(255, 235, 205, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(gx + 26, y + 48, 8, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#3f6212';
+        }
+
+        // Linha divisória nítida do solo
+        ctx.strokeStyle = '#2d1b10';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(logicalWidth, y);
+        ctx.stroke();
+      }
+
+      function drawQueroQuero() {
+        ctx.save();
+        ctx.translate(bird.x, bird.y);
+        ctx.rotate(bird.rotation);
+
+        // Animação fluida da asa
+        const wingAngle = Math.sin(bird.wingPhase) * (0.55 + bird.flapAnim * 0.45);
+
+        // 1. Pernas rosadas dobradas em voo
+        ctx.strokeStyle = '#e17082';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, 12);
+        ctx.lineTo(-16, 17);
+        ctx.lineTo(-21, 15);
+        ctx.stroke();
+
+        // 2. Cauda (branca na base, ponta preta)
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-16, 2);
+        ctx.lineTo(-30, -3);
+        ctx.lineTo(-28, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-24, -1);
+        ctx.lineTo(-31, -3);
+        ctx.lineTo(-29, 7);
+        ctx.lineTo(-23, 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Asa de trás (sombra)
+        ctx.save();
+        ctx.translate(-2, -3);
+        ctx.rotate(-wingAngle * 0.7 - 0.25);
+        ctx.fillStyle = '#5b5652';
+        ctx.beginPath();
+        ctx.ellipse(-6, -8, 15, 7, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Corpo principal (barriga branca)
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 20, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. Dorso cinza-acastanhado
+        ctx.fillStyle = '#8b8178';
+        ctx.beginPath();
+        ctx.ellipse(-2, -2, 18, 10, -0.1, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // 6. Faixa preta marcante no peito
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.ellipse(8, 5, 8.5, 9.5, 0.35, -0.4, Math.PI * 1.15);
+        ctx.fill();
+
+        // 7. Cabeça (cinza-claro/branco nas laterais)
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(13, -7, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lateral branca da face
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(14, -5, 7.5, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Faixa preta na testa e garganta (marca registrada do quero-quero)
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.moveTo(19, -13);
+        ctx.quadraticCurveTo(23, -8, 21, -2);
+        ctx.lineTo(15, 2);
+        ctx.quadraticCurveTo(18, -5, 16, -12);
+        ctx.closePath();
+        ctx.fill();
+
+        // 8. Penacho (topete fino escuro atrás da cabeça)
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(6, -14);
+        ctx.quadraticCurveTo(-2, -20 - bird.flapAnim * 3, -9, -17 - bird.flapAnim * 2);
+        ctx.stroke();
+
+        // 9. Bico rosado com ponta preta
+        ctx.fillStyle = '#f47286';
+        ctx.beginPath();
+        ctx.moveTo(21, -9);
+        ctx.lineTo(31, -6);
+        ctx.lineTo(21, -3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.moveTo(27, -7.2);
+        ctx.lineTo(32, -6);
+        ctx.lineTo(27, -4.8);
+        ctx.closePath();
+        ctx.fill();
+
+        // 10. Olho expressivo (anel avermelhado sutil + pupila + brilho)
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(16.5, -8.5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(16.8, -8.5, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(17.5, -9.4, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 11. Asa principal (frente) com animação fluida
+        ctx.save();
+        ctx.translate(-3, 0);
+        ctx.rotate(wingAngle);
+
+        // Parte cinza-acastanhada da asa
+        ctx.fillStyle = '#786e65';
+        ctx.beginPath();
+        ctx.ellipse(-5, -3, 16, 8, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Detalhe branco + ponta preta nas penas de voo
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(-7, -1, 10, 3.8, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.ellipse(-15, 0, 5.5, 3.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Contorno sutil da asa
+        ctx.strokeStyle = 'rgba(24, 24, 27, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(-5, -3, 16, 8, -0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawFloatingTexts() {
+        for (const ft of floatingTexts) {
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '700 22px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 4;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        // Garante que o canvas e a escala sejam válidos antes de desenhar
+        if (
+          canvas.width <= 0 ||
+          canvas.height <= 0 ||
+          !Number.isFinite(scaleFactor) ||
+          scaleFactor <= 0 ||
+          !Number.isFinite(logicalWidth) ||
+          logicalWidth <= 0
+        ) {
+          resizeCanvas();
+          return;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ctx.save();
+        ctx.scale(scaleFactor * dpr, scaleFactor * dpr);
+
+        // Screen shake no impacto
+        if (state.shakeTime > 0) {
+          const mag = state.shakeMagnitude * (state.shakeTime / 0.28);
+          const sx = (Math.random() - 0.5) * mag * 2;
+          const sy = (Math.random() - 0.5) * mag * 2;
+          ctx.translate(sx, sy);
+        }
+
+        drawSky();
+        drawClouds();
+        drawCoxilhas();
+        drawAraucarias();
+        drawWalls();
+        drawGround();
+        drawQueroQuero();
+        drawParticles();
+        drawFloatingTexts();
+
+        // Flash branco suave no impacto
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 247, 237, ${state.flashAlpha})`;
+          ctx.fillRect(0, 0, logicalWidth, LOGICAL_HEIGHT);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 10. LOOP PRINCIPAL
+      // =========================================================================
+      let lastTimestamp = performance.now();
+
+      function gameLoop(timestamp) {
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        // Limita dt para evitar saltos bruscos ao trocar de aba
+        const dt = Math.min(rawDt, 0.05);
+
+        if (state.mode !== 'PAUSED') {
+          update(dt);
+        }
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // =========================================================================
+      // 11. EVENTOS DE ENTRADA (TECLADO, MOUSE E TOQUE)
+      // =========================================================================
+      function handlePrimaryAction() {
+        if (state.mode === 'PLAYING') {
+          flap();
+        } else if (state.mode === 'GAME_OVER') {
+          // Pequeno intervalo de 450ms para evitar reinício acidental
+          if (performance.now() - state.gameOverTime > 450) {
+            startGame();
+          }
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          if (e.repeat) return;
+          if (state.mode === 'MENU') {
+            startGame();
+          } else {
+            handlePrimaryAction();
+          }
+        } else if (e.code === 'Enter') {
+          if (state.mode === 'MENU') {
+            startGame();
+          } else if (state.mode === 'GAME_OVER' && performance.now() - state.gameOverTime > 450) {
+            startGame();
+          }
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (state.mode === 'PLAYING' || state.mode === 'PAUSED') {
+            togglePause();
+          }
+        } else if (e.code === 'KeyM') {
+          sound.toggleMute();
+          updateSoundUI();
+        }
+      });
+
+      // Clique / toque direto no canvas
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (state.mode === 'PLAYING') {
+          flap();
+        }
+      });
+
+      playBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startGame();
+      });
+
+      restartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startGame();
+      });
+
+      pauseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePause();
+      });
+
+      resumeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePause();
+      });
+
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.toggleMute();
+        updateSoundUI();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+
+      // Observa mudanças reais de tamanho do contêiner (útil em iframes/previews)
+      const gameWrapper = document.getElementById('game-wrapper');
+      if (typeof ResizeObserver !== 'undefined' && gameWrapper) {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(gameWrapper);
+      }
+
+      // Inicialização
+      updateSoundUI();
+      updateMenuBest();
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>
