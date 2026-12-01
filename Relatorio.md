@@ -1,7 +1,7 @@
 ## IA utilizada: Google Gemini
 ## Data de uso: 01/12/26
 ## Versão: Pro
-## https://share.gemini.google/e2vDDRjvV0Cl
+## https://share.gemini.google/pZN0mBwIpTVV
 
 ## Etapa 2
 
