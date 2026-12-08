@@ -1,4 +1,4 @@
-## IA utilizada: Google Gemini
+ri## IA utilizada: Google Gemini
 ## Data de uso: 01/12/26
 ## Versão: Pro
 ## https://share.gemini.google/pZN0mBwIpTVV
@@ -15,5 +15,5 @@
 
 # 3 - Em uma leitura por cima por conta do tempo escasso, entendi.
 
-# 4 - O primeiro eu verifiquei direto no chat, pois ele rodou o jogo lá. O segundo não deu tempo de verificar.
+# 4 - O primeiro eu verifiquei direto no chat, pois ele rodou o jogo lá. O segundo verifiquei no VSCode com testes.
 
